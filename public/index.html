@@ -85,12 +85,76 @@
     </div>
   </div>
 
+  <!-- Cloud Sync PIN Lock / Setup Modal -->
+  <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-md p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+      <!-- State A: Unlock with PIN -->
+      <div id="pin-unlock-view">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Finance Planner 2027</h3>
+            <p class="text-xs text-slate-500">Masukkan PIN untuk membuka &amp; live sync PC ↔ HP</p>
+          </div>
+        </div>
+        <form id="pin-form" onsubmit="handlePinSubmit(event)" class="space-y-4">
+          <div>
+            <label for="pin-input" class="block text-xs font-medium text-slate-700 mb-1">PIN Keamanan</label>
+            <input
+              id="pin-input"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Masukkan PIN pribadi Anda..."
+              class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+          <p id="pin-error" class="text-xs font-medium text-rose-600 hidden"></p>
+          <button
+            id="pin-submit-btn"
+            type="submit"
+            class="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition shadow-sm"
+          >
+            <i data-lucide="unlock" class="w-4 h-4"></i> Buka &amp; Sinkronkan
+          </button>
+        </form>
+      </div>
+
+      <!-- State B: APP_PIN not configured yet in Netlify -->
+      <div id="pin-setup-view" class="hidden">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Atur PIN Keamanan di Netlify</h3>
+            <p class="text-xs text-slate-500">Wajib diatur agar data keuangan Anda tetap privat</p>
+          </div>
+        </div>
+        <ol class="text-xs text-slate-600 space-y-2 list-decimal list-inside bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4">
+          <li>Buka dashboard project di <strong>Netlify</strong> → <strong>Project configuration</strong> → <strong>Environment variables</strong>.</li>
+          <li>Klik <strong>Add a variable</strong>, isi Key: <code class="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-semibold text-slate-900">APP_PIN</code> dengan PIN/password pribadi Anda (pastikan scope <strong>Functions</strong> aktif).</li>
+          <li>Buka menu <strong>Deploys</strong> → klik <strong>Trigger deploy</strong> sekali agar PIN aktif, lalu klik tombol di bawah.</li>
+        </ol>
+        <button
+          type="button"
+          onclick="checkAuthAndSync()"
+          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition shadow-sm"
+        >
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Cek Ulang Status
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Navigation Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
         <!-- Brand -->
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
               <i data-lucide="wallet" class="w-5 h-5"></i>
@@ -99,6 +163,28 @@
               <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-tight">Finance Planner 2027</h1>
               <p class="text-xs text-slate-500">Laporan Keuangan Pribadi & Bisnis • Mulai 1 Jan 2027</p>
             </div>
+          </div>
+          <!-- Live Sync Status & Lock (Visible on Mobile & Desktop) -->
+          <div class="flex items-center gap-1.5">
+            <button
+              id="sync-status-btn"
+              type="button"
+              onclick="manualSyncNow()"
+              title="Status sinkronisasi cloud (klik untuk refresh)"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200/70 transition whitespace-nowrap"
+            >
+              <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="sync-status-text">Memeriksa...</span>
+            </button>
+            <button
+              id="lock-btn"
+              type="button"
+              onclick="logoutCloud()"
+              title="Kunci aplikasi"
+              class="hidden items-center justify-center p-1.5 rounded-full text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 border border-slate-200 transition"
+            >
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
         </div>
 
@@ -451,7 +537,7 @@
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-    Finance Planner 2027 • Data tersimpan otomatis di browser Anda (localStorage).
+    <span id="footer-sync-note">Finance Planner 2027 • Data tersimpan otomatis di browser Anda (localStorage).</span>
   </footer>
 
   <script>
@@ -536,21 +622,55 @@
     let categoryChartInstance = null;
     let confirmCallback = null;
 
-    // ==================== STORAGE & HELPERS ====================
+    // ==================== STORAGE & LIVE CLOUD SYNC ====================
+    const SYNC_POLL_INTERVAL_MS = 3000;
+    let cloudMode = false;
+    let isAuthenticated = false;
+    let currentEtag = null;
+    let localWriteSeq = 0;
+    let pushInFlight = false;
+    let pendingPush = false;
+    let pullInFlight = false;
+    let pollTimer = null;
+    let lastSyncedAt = null;
+
+    function normalizeState(raw) {
+      const base = createDefaultState();
+      if (!raw || typeof raw !== 'object') return base;
+      const merged = {
+        initialBalances: { ...base.initialBalances, ...(raw.initialBalances || {}) },
+        initialAssets: { ...base.initialAssets, ...(raw.initialAssets || {}) },
+        categories: raw.categories && typeof raw.categories === 'object'
+          ? JSON.parse(JSON.stringify(raw.categories))
+          : base.categories,
+        transactions: Array.isArray(raw.transactions) ? raw.transactions : []
+      };
+      ACCOUNTS.forEach(acc => {
+        if (typeof merged.initialBalances[acc] !== 'number' || Number.isNaN(merged.initialBalances[acc])) {
+          merged.initialBalances[acc] = 0;
+        }
+      });
+      ASSET_KEYS.forEach(a => {
+        if (typeof merged.initialAssets[a] !== 'number' || Number.isNaN(merged.initialAssets[a])) {
+          merged.initialAssets[a] = 0;
+        }
+      });
+      return merged;
+    }
+
+    function hasMeaningfulData(st) {
+      if (!st) return false;
+      if (Array.isArray(st.transactions) && st.transactions.length > 0) return true;
+      if (Object.values(st.initialBalances || {}).some(v => Number(v) !== 0)) return true;
+      if (Object.values(st.initialAssets || {}).some(v => Number(v) !== 0)) return true;
+      return false;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createDefaultState();
-        const parsed = JSON.parse(raw);
-        // Ensure all accounts exist
-        ACCOUNTS.forEach(acc => {
-          if (typeof parsed.initialBalances[acc] !== 'number') parsed.initialBalances[acc] = 0;
-        });
-        ASSET_KEYS.forEach(a => {
-          if (!parsed.initialAssets) parsed.initialAssets = {};
-          if (typeof parsed.initialAssets[a] !== 'number') parsed.initialAssets[a] = 0;
-        });
-        return parsed;
+        return normalizeState(JSON.parse(raw));
       } catch (e) {
         console.error('Failed to load state:', e);
         return createDefaultState();
@@ -563,7 +683,441 @@
       } catch (e) {
         showToast('Gagal menyimpan data ke browser.', 'error');
       }
+      localWriteSeq++;
+      if (cloudMode && isAuthenticated) {
+        scheduleCloudPush();
+      }
     }
+
+    function formatTimeShort(date) {
+      return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function updateSyncBadge(mode, detailText = '') {
+      const btn = document.getElementById('sync-status-btn');
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      const lockBtn = document.getElementById('lock-btn');
+      const footer = document.getElementById('footer-sync-note');
+      if (!btn || !dot || !text) return;
+
+      const styles = {
+        local: {
+          btn: 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70',
+          dot: 'bg-slate-400',
+          label: 'Mode Lokal'
+        },
+        connecting: {
+          btn: 'bg-amber-50 text-amber-700 border-amber-200',
+          dot: 'bg-amber-500 animate-pulse',
+          label: 'Menghubungkan...'
+        },
+        syncing: {
+          btn: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+          dot: 'bg-indigo-500 animate-pulse',
+          label: 'Menyimpan...'
+        },
+        live: {
+          btn: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/70',
+          dot: 'bg-emerald-500 animate-pulse',
+          label: detailText || (lastSyncedAt ? `Live • ${formatTimeShort(lastSyncedAt)}` : 'Live Sync')
+        },
+        locked: {
+          btn: 'bg-slate-100 text-slate-600 border-slate-200',
+          dot: 'bg-slate-400',
+          label: 'Terkunci'
+        },
+        offline: {
+          btn: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/70',
+          dot: 'bg-rose-500',
+          label: detailText || 'Offline (Antre)'
+        }
+      };
+
+      const cfg = styles[mode] || styles.local;
+      btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border transition whitespace-nowrap ${cfg.btn}`;
+      dot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+      text.textContent = cfg.label;
+
+      if (lockBtn) {
+        if (cloudMode && isAuthenticated) {
+          lockBtn.classList.remove('hidden');
+          lockBtn.classList.add('inline-flex');
+        } else {
+          lockBtn.classList.add('hidden');
+          lockBtn.classList.remove('inline-flex');
+        }
+      }
+
+      if (footer) {
+        footer.textContent = cloudMode
+          ? 'Finance Planner 2027 • Live Cloud Sync aktif antar PC & Handphone (Netlify Blobs).'
+          : 'Finance Planner 2027 • Data tersimpan otomatis di browser Anda (localStorage).';
+      }
+    }
+
+    function showPinModal(mode) {
+      const modal = document.getElementById('pin-modal');
+      const unlockView = document.getElementById('pin-unlock-view');
+      const setupView = document.getElementById('pin-setup-view');
+      const errEl = document.getElementById('pin-error');
+      if (!modal) return;
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+
+      if (mode === 'setup') {
+        unlockView.classList.add('hidden');
+        setupView.classList.remove('hidden');
+      } else {
+        setupView.classList.add('hidden');
+        unlockView.classList.remove('hidden');
+        setTimeout(() => {
+          const inp = document.getElementById('pin-input');
+          if (inp) {
+            inp.value = '';
+            inp.focus();
+          }
+        }, 50);
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function hidePinModal() {
+      const modal = document.getElementById('pin-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handlePinSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('pin-input');
+      const errEl = document.getElementById('pin-error');
+      const btn = document.getElementById('pin-submit-btn');
+      const pin = (input.value || '').trim();
+      if (!pin) return;
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa PIN...';
+
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 503) {
+            showPinModal('setup');
+            return;
+          }
+          errEl.textContent = data.message || 'PIN salah. Coba lagi.';
+          errEl.classList.remove('hidden');
+          input.select();
+          return;
+        }
+        isAuthenticated = true;
+        hidePinModal();
+        showToast('Berhasil masuk! Live sync aktif.');
+        await pullFromCloud(true);
+        startLivePolling();
+      } catch (err) {
+        errEl.textContent = 'Gagal terhubung ke server. Cek koneksi internet Anda.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="unlock" class="w-4 h-4"></i> Buka &amp; Sinkronkan';
+        lucide.createIcons();
+      }
+    }
+
+    async function logoutCloud() {
+      stopLivePolling();
+      isAuthenticated = false;
+      currentEtag = null;
+      try {
+        await fetch('/api/auth', { method: 'DELETE', credentials: 'same-origin' });
+      } catch (_) {}
+      updateSyncBadge('locked');
+      showPinModal('unlock');
+      showToast('Aplikasi dikunci.', 'info');
+    }
+
+    function renderRemoteUpdateSafely() {
+      renderDashboard();
+      renderMonthly();
+      renderRecap();
+      const active = document.activeElement;
+      const setupTab = document.getElementById('tab-setup');
+      const typingInSetup = active && setupTab && setupTab.contains(active) &&
+        (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA');
+      if (!typingInSetup) {
+        renderSetup();
+      }
+      lucide.createIcons();
+    }
+
+    async function pullFromCloud(isInitial = false) {
+      if (!cloudMode || !isAuthenticated) return;
+      if (pushInFlight || pendingPush || pullInFlight) return;
+      if (!navigator.onLine) {
+        updateSyncBadge('offline');
+        return;
+      }
+
+      pullInFlight = true;
+      const seqAtStart = localWriteSeq;
+      try {
+        const headers = {};
+        if (currentEtag) headers['If-None-Match'] = currentEtag;
+        const res = await fetch('/api/state', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers
+        });
+
+        if (res.status === 401) {
+          stopLivePolling();
+          isAuthenticated = false;
+          updateSyncBadge('locked');
+          showPinModal('unlock');
+          return;
+        }
+        if (res.status === 503) {
+          stopLivePolling();
+          isAuthenticated = false;
+          updateSyncBadge('locked');
+          showPinModal('setup');
+          return;
+        }
+        if (res.status === 304) {
+          lastSyncedAt = new Date();
+          updateSyncBadge('live');
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const payload = await res.json();
+        if (seqAtStart !== localWriteSeq) {
+          // Local edit happened while fetch was in flight; skip overwriting
+          return;
+        }
+
+        if (!payload.exists || !payload.data) {
+          currentEtag = null;
+          if (isInitial && hasMeaningfulData(state)) {
+            await pushToCloud();
+            showToast('Data lokal Anda otomatis disinkronkan ke cloud.');
+          } else {
+            lastSyncedAt = new Date();
+            updateSyncBadge('live');
+          }
+          return;
+        }
+
+        currentEtag = payload.etag || null;
+        const nextState = normalizeState(payload.data);
+        const changed = JSON.stringify(nextState) !== JSON.stringify(state);
+        if (changed) {
+          state = nextState;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (_) {}
+          updateCategoryDropdown();
+          renderRemoteUpdateSafely();
+          if (!isInitial) {
+            showToast('Data diperbarui secara live dari perangkat lain.', 'info');
+          }
+        }
+        lastSyncedAt = new Date();
+        updateSyncBadge('live');
+      } catch (err) {
+        console.warn('Cloud pull failed:', err);
+        updateSyncBadge('offline', 'Offline');
+      } finally {
+        pullInFlight = false;
+      }
+    }
+
+    function scheduleCloudPush() {
+      pendingPush = true;
+      if (!pushInFlight) {
+        pushToCloud();
+      }
+    }
+
+    async function pushToCloud() {
+      if (!cloudMode || !isAuthenticated) return;
+      if (pushInFlight) {
+        pendingPush = true;
+        return;
+      }
+      if (!navigator.onLine) {
+        pendingPush = true;
+        updateSyncBadge('offline', 'Offline (Antre)');
+        return;
+      }
+
+      pushInFlight = true;
+      pendingPush = false;
+      updateSyncBadge('syncing');
+
+      try {
+        const res = await fetch('/api/state', {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: state })
+        });
+
+        if (res.status === 401) {
+          stopLivePolling();
+          isAuthenticated = false;
+          updateSyncBadge('locked');
+          showPinModal('unlock');
+          return;
+        }
+        if (res.status === 503) {
+          stopLivePolling();
+          isAuthenticated = false;
+          updateSyncBadge('locked');
+          showPinModal('setup');
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const result = await res.json();
+        if (result.etag) currentEtag = result.etag;
+        lastSyncedAt = new Date();
+        updateSyncBadge('live');
+      } catch (err) {
+        console.warn('Cloud push failed:', err);
+        pendingPush = true;
+        updateSyncBadge('offline', 'Gagal Sync (Retry)');
+      } finally {
+        pushInFlight = false;
+        if (pendingPush && navigator.onLine && isAuthenticated) {
+          setTimeout(() => pushToCloud(), 400);
+        }
+      }
+    }
+
+    function startLivePolling() {
+      stopLivePolling();
+      pollTimer = setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        if (pendingPush) {
+          pushToCloud();
+        } else {
+          pullFromCloud(false);
+        }
+      }, SYNC_POLL_INTERVAL_MS);
+    }
+
+    function stopLivePolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    async function manualSyncNow() {
+      if (!cloudMode) {
+        showToast('Saat ini berjalan di Mode Lokal (browser ini saja).', 'info');
+        return;
+      }
+      if (!isAuthenticated) {
+        showPinModal('unlock');
+        return;
+      }
+      if (pendingPush) {
+        await pushToCloud();
+      } else {
+        await pullFromCloud(false);
+      }
+      showToast('Sinkronisasi selesai.');
+    }
+
+    async function checkAuthAndSync() {
+      updateSyncBadge('connecting');
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          // Not running on Netlify Functions (e.g. GitHub Pages or local file)
+          cloudMode = false;
+          isAuthenticated = false;
+          hidePinModal();
+          updateSyncBadge('local');
+          return;
+        }
+        const info = await res.json();
+        if (typeof info.configured !== 'boolean') {
+          cloudMode = false;
+          updateSyncBadge('local');
+          return;
+        }
+        cloudMode = true;
+        if (!info.configured) {
+          isAuthenticated = false;
+          updateSyncBadge('locked');
+          showPinModal('setup');
+          return;
+        }
+        if (!info.authenticated) {
+          isAuthenticated = false;
+          updateSyncBadge('locked');
+          showPinModal('unlock');
+          return;
+        }
+        isAuthenticated = true;
+        hidePinModal();
+        await pullFromCloud(true);
+        startLivePolling();
+      } catch (err) {
+        // Offline or local file
+        if (cloudMode) {
+          updateSyncBadge('offline', 'Offline');
+        } else {
+          updateSyncBadge('local');
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && cloudMode && isAuthenticated) {
+        if (pendingPush) pushToCloud();
+        else pullFromCloud(false);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (cloudMode && isAuthenticated) {
+        if (pendingPush) pushToCloud();
+        else pullFromCloud(false);
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (cloudMode && isAuthenticated) {
+        if (pendingPush) pushToCloud();
+        else pullFromCloud(false);
+      }
+    });
 
     function formatRp(num) {
       const n = Number(num) || 0;
@@ -795,6 +1349,7 @@
 
       renderAll();
       lucide.createIcons();
+      checkAuthAndSync();
     }
 
     function populateAccountSelects() {
@@ -1392,6 +1947,7 @@
         () => {
           localStorage.removeItem(STORAGE_KEY);
           state = createDefaultState();
+          saveState();
           currentMonthIndex = 0;
           document.getElementById('month-selector').value = '0';
           document.getElementById('tx-date').value = '2027-01-01';
