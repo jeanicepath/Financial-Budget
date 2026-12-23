@@ -1,14 +1,12 @@
 # Finance Planner 2027
 
-Web app laporan keuangan pribadi & bisnis (2027) dengan dukungan **Live Cloud Sync (PC ↔ Handphone)** menggunakan **Netlify Functions** + **Netlify Blobs** (strong consistency) dan proteksi **PIN Keamanan**.
+Web app laporan keuangan pribadi & bisnis (2027) yang di-hosting di **Cloudflare Workers (Static Assets)** dengan **Live Cloud Sync (PC ↔ Handphone)** menggunakan **Cloudflare D1** dan proteksi **PIN Keamanan**.
 
-## Deploy ke Netlify (Gratis)
+## Live URL
+- Production: https://finance-planner.jeanicepath.workers.dev
 
-1. Buka [Netlify](https://app.netlify.com) → **Add new project** → **Import an existing project** → pilih **GitHub** → **`Financial-Budget`**.
-2. Biarkan pengaturan build sesuai `netlify.toml` (Publish directory: `public`).
-3. Tambahkan Environment Variable di Netlify (**Project configuration → Environment variables**):
-   - Key: `APP_PIN`
-   - Value: PIN/password pribadi Anda (mis. kombinasi angka/huruf)
-   - Scope: **Functions** (atau All scopes)
-4. Klik **Deploy** (atau **Trigger deploy** jika sudah terlanjur deploy sebelum menambahkan `APP_PIN`).
-5. Buka URL `.netlify.app` Anda di PC dan di Handphone, masukkan `APP_PIN` yang sama — data akan langsung tersinkron secara live antar perangkat!
+## Pengaturan PIN Keamanan (`APP_PIN`)
+1. Buka **Cloudflare Dashboard** → **Compute (Workers)** → **Workers & Pages** → **`finance-planner`**.
+2. Buka tab **Settings** → **Variables and Secrets** → klik **+ Add**.
+3. Pilih Type: **Secret**, Variable name: `APP_PIN`, Value: PIN/password pribadi Anda → klik **Deploy**.
+4. Buka URL web app di PC dan Handphone, masukkan `APP_PIN` yang sama — data transaksi akan tersinkron secara live antar perangkat!

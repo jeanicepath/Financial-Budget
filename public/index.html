@@ -122,21 +122,21 @@
         </form>
       </div>
 
-      <!-- State B: APP_PIN not configured yet in Netlify -->
+      <!-- State B: APP_PIN not configured yet in Cloudflare -->
       <div id="pin-setup-view" class="hidden">
         <div class="flex items-center gap-3 mb-4">
           <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
             <i data-lucide="shield-alert" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold text-slate-900">Atur PIN Keamanan di Netlify</h3>
+            <h3 class="text-base font-bold text-slate-900">Atur PIN Keamanan di Cloudflare</h3>
             <p class="text-xs text-slate-500">Wajib diatur agar data keuangan Anda tetap privat</p>
           </div>
         </div>
         <ol class="text-xs text-slate-600 space-y-2 list-decimal list-inside bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4">
-          <li>Buka dashboard project di <strong>Netlify</strong> → <strong>Project configuration</strong> → <strong>Environment variables</strong>.</li>
-          <li>Klik <strong>Add a variable</strong>, isi Key: <code class="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-semibold text-slate-900">APP_PIN</code> dengan PIN/password pribadi Anda (pastikan scope <strong>Functions</strong> aktif).</li>
-          <li>Buka menu <strong>Deploys</strong> → klik <strong>Trigger deploy</strong> sekali agar PIN aktif, lalu klik tombol di bawah.</li>
+          <li>Buka <strong>Cloudflare Dashboard</strong> → <strong>Workers &amp; Pages</strong> → pilih <strong>finance-planner</strong>.</li>
+          <li>Buka tab <strong>Settings</strong> → <strong>Variables and Secrets</strong> → klik <strong>+ Add</strong>.</li>
+          <li>Pilih Type: <strong>Secret</strong>, Variable name: <code class="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-semibold text-slate-900">APP_PIN</code>, isi PIN pribadi Anda, lalu klik <strong>Deploy</strong>.</li>
         </ol>
         <button
           type="button"
@@ -751,7 +751,7 @@
 
       if (footer) {
         footer.textContent = cloudMode
-          ? 'Finance Planner 2027 • Live Cloud Sync aktif antar PC & Handphone (Netlify Blobs).'
+          ? 'Finance Planner 2027 • Live Cloud Sync aktif antar PC & Handphone (Cloudflare Workers + D1).'
           : 'Finance Planner 2027 • Data tersimpan otomatis di browser Anda (localStorage).';
       }
     }
